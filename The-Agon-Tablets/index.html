@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dungeon Crawler — Prototype</title>
+<style>
+  :root {
+    --stone-dark: #1b1815;
+    --stone-mid: #2a2521;
+    --stone-line: #3d362f;
+    --ember: #d97b3f;
+    --ember-dim: #8a4f2a;
+    --player: #e8dfc8;
+    --enemy: #b3392f;
+    --text: #cbbfa9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: var(--stone-dark);
+    font-family: 'Courier New', monospace;
+    color: var(--text);
+  }
+  h1 {
+    font-size: 15px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ember);
+    margin: 0;
+  }
+  #board {
+    border: 2px solid var(--stone-line);
+    box-shadow: 0 0 0 6px var(--stone-mid), 0 0 30px rgba(0,0,0,0.6);
+    image-rendering: pixelated;
+  }
+  #status {
+    font-size: 13px;
+    color: var(--text);
+    min-height: 18px;
+    letter-spacing: 0.05em;
+  }
+  #status.hit {
+    color: var(--enemy);
+  }
+  #hint {
+    font-size: 11px;
+    color: var(--ember-dim);
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+  <h1>Descent — Level 0</h1>
+  <canvas id="board" width="512" height="512"></canvas>
+  <div id="status">Move with WASD or arrow keys.</div>
+  <div id="hint">The thing in the dark moves one step toward you, every time you do.</div>
+
+<script>
+const GRID = 16;
+const TILE = 32;
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+
+const player = { x: 2, y: 2 };
+const enemy  = { x: 13, y: 13 };
+let turns = 0;
+let caught = false;
+
+function draw() {
+  // floor
+  ctx.fillStyle = '#231f1a';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // grid lines
+  ctx.strokeStyle = 'rgba(61,54,47,0.6)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= GRID; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * TILE, 0);
+    ctx.lineTo(i * TILE, canvas.height);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i * TILE);
+    ctx.lineTo(canvas.width, i * TILE);
+    ctx.stroke();
+  }
+
+  // enemy
+  drawDot(enemy.x, enemy.y, '#b3392f', 0.32);
+
+  // player
+  drawDot(player.x, player.y, '#e8dfc8', 0.30);
+}
+
+function drawDot(gx, gy, color, radiusRatio) {
+  const cx = gx * TILE + TILE / 2;
+  const cy = gy * TILE + TILE / 2;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(cx, cy, TILE * radiusRatio, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function clamp(v) {
+  return Math.max(0, Math.min(GRID - 1, v));
+}
+
+function moveEnemyTowardPlayer() {
+  const dx = Math.sign(player.x - enemy.x);
+  const dy = Math.sign(player.y - enemy.y);
+  // simple greedy chase: prefer closing the larger gap first
+  if (Math.abs(player.x - enemy.x) >= Math.abs(player.y - enemy.y)) {
+    if (dx !== 0) enemy.x = clamp(enemy.x + dx);
+    else if (dy !== 0) enemy.y = clamp(enemy.y + dy);
+  } else {
+    if (dy !== 0) enemy.y = clamp(enemy.y + dy);
+    else if (dx !== 0) enemy.x = clamp(enemy.x + dx);
+  }
+}
+
+function checkCatch() {
+  if (player.x === enemy.x && player.y === enemy.y) {
+    caught = true;
+    statusEl.textContent = `Caught after ${turns} moves. Refresh to try again.`;
+    statusEl.classList.add('hit');
+  }
+}
+
+function tryMove(dx, dy) {
+  if (caught) return;
+  const nx = clamp(player.x + dx);
+  const ny = clamp(player.y + dy);
+  if (nx === player.x && ny === player.y) return; // blocked by wall/edge, no turn taken
+
+  player.x = nx;
+  player.y = ny;
+  turns++;
+  moveEnemyTowardPlayer();
+  checkCatch();
+  if (!caught) {
+    statusEl.classList.remove('hit');
+    statusEl.textContent = `Moves: ${turns}`;
+  }
+  draw();
+}
+
+window.addEventListener('keydown', (e) => {
+  switch (e.key) {
+    case 'w': case 'ArrowUp':    tryMove(0, -1); break;
+    case 's': case 'ArrowDown':  tryMove(0, 1);  break;
+    case 'a': case 'ArrowLeft':  tryMove(-1, 0); break;
+    case 'd': case 'ArrowRight': tryMove(1, 0);  break;
+  }
+});
+
+draw();
+</script>
+</body>
+</html>
