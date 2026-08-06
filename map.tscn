@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://2i40l6ds35ry"]
+
+[ext_resource type="TileSet" uid="uid://bcwacj5wir1n1" path="res://WhiteSquare.tres" id="1_c7s6e"]
+
+[node name="Node" type="Node" unique_id=1015218149]
+
+[node name="TileMapLayerInteractive" type="TileMapLayer" parent="." unique_id=492280034]
+tile_set = ExtResource("1_c7s6e")
+
+[node name="TileMapLayerWalkable" type="TileMapLayer" parent="." unique_id=83986168]
+tile_set = ExtResource("1_c7s6e")
+
+[node name="TileMapLayerWalls" type="TileMapLayer" parent="." unique_id=61023996]
+tile_set = ExtResource("1_c7s6e")
+
+[node name="TileMapLayerOutside" type="TileMapLayer" parent="." unique_id=27554108]
+tile_set = ExtResource("1_c7s6e")
